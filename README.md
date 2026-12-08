@@ -18,10 +18,10 @@
 
 | Windows | Mac · Public preview |
 | :--- | :--- |
-| **[Download for Windows ↗](https://github.com/snacbot/lantern-releases/releases/latest/download/Lantern-setup.exe)** | **[Download for Mac ↗](https://github.com/snacbot/lantern-releases/releases/download/mac-v0.2.0/Lantern.dmg)** |
+| **[Download for Windows ↗](https://github.com/snacbot/lantern-releases/releases/latest/download/Lantern-setup.exe)** | **[Download for Mac ↗](https://github.com/snacbot/lantern-releases/releases/download/mac-v0.3.0/Lantern.dmg)** |
 | Windows 10 or later · x64 | macOS 13 or later · Apple Silicon & Intel |
 | Run setup, then find Lantern in your system tray. | Open the DMG, drag Lantern to Applications, then open it. |
-| [Windows release notes](https://github.com/snacbot/lantern-releases/releases/latest) | [Mac preview notes](https://github.com/snacbot/lantern-releases/releases/tag/mac-v0.2.0) |
+| [Windows release notes](https://github.com/snacbot/lantern-releases/releases/latest) | [Mac preview notes](https://github.com/snacbot/lantern-releases/releases/tag/mac-v0.3.0) |
 
 <details>
 <summary><strong>Prefer Homebrew?</strong></summary>
