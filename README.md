@@ -18,10 +18,10 @@
 
 | Windows | Mac · Public preview |
 | :--- | :--- |
-| **[Download for Windows ↗](https://github.com/snacbot/lantern-releases/releases/latest/download/Lantern-setup.exe)** | **[Download for Mac ↗](https://github.com/snacbot/lantern-releases/releases/download/mac-v0.3.0/Lantern.dmg)** |
+| **[Download for Windows ↗](https://github.com/snacbot/lantern-releases/releases/latest/download/Lantern-setup.exe)** | **[Download for Mac ↗](https://github.com/snacbot/lantern-releases/releases/download/mac-v0.3.1/Lantern.dmg)** |
 | Windows 10 or later · x64 | macOS 13 or later · Apple Silicon & Intel |
 | Run setup, then find Lantern in your system tray. | Open the DMG, drag Lantern to Applications, then open it. |
-| [Windows release notes](https://github.com/snacbot/lantern-releases/releases/latest) | [Mac preview notes](https://github.com/snacbot/lantern-releases/releases/tag/mac-v0.3.0) |
+| [Windows release notes](https://github.com/snacbot/lantern-releases/releases/latest) | [Mac preview notes](https://github.com/snacbot/lantern-releases/releases/tag/mac-v0.3.1) |
 
 <details>
 <summary><strong>Prefer Homebrew?</strong></summary>
@@ -89,13 +89,15 @@ If your Windows copy lives in Program Files, run the latest setup once to move t
 
 Lantern exchanges computer names, display details and brightness state with peers on your local network. Use native LAN control only on a trusted network and never expose it directly to the internet. LAN defaults differ by release; review **Settings → Network** on each computer. Phone control has a separate opt-in and pairing key.
 
-Automatic updates contact release and download servers. Payments open on Buy Me a Coffee; Lantern does not handle card details.
+Automatic updates contact release and download servers. Purchases open in Stripe checkout in your browser (Lemon Squeezy on older Windows releases); Lantern does not handle card details.
 
 </details>
 
 ## A little help goes a long way
 
 **Something not quite right?** [Report an issue](https://github.com/snacbot/lantern-releases/issues) with your Lantern and OS versions, monitor model, and cable or dock details. Review screenshots and logs for private computer names, addresses and pairing keys before posting.
+
+**Lantern costs $4.99 USD once.** No subscription. Lantern for Mac starts a seven-day free trial; buy in **Settings → Account**. One purchase covers your own Macs and Windows PCs, including work computers. [Refund policy](https://khaosstudio.com/refund).
 
 **Enjoying Lantern?** [Buy Me a Coffee](https://buymeacoffee.com/khaosstudios) to support continued development. Tips are always optional.
 
