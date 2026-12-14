@@ -97,7 +97,7 @@ Automatic updates contact release and download servers. Purchases open in Stripe
 
 **Something not quite right?** [Report an issue](https://github.com/snacbot/lantern-releases/issues) with your Lantern and OS versions, monitor model, and cable or dock details. Review screenshots and logs for private computer names, addresses and pairing keys before posting.
 
-**Lantern costs $4.99 USD once.** No subscription. Lantern for Mac starts a seven-day free trial; buy in **Settings → Account**. One purchase covers your own Macs and Windows PCs, including work computers. [Refund policy](https://khaosstudio.com/refund).
+**Lantern costs $4.99 USD once.** No subscription. Lantern starts a seven-day free trial on Windows and Mac; buy in **Settings → Account**. One purchase covers your own Macs and Windows PCs, including work computers. [Refund policy](https://khaosstudio.com/refund).
 
 **Enjoying Lantern?** [Buy Me a Coffee](https://buymeacoffee.com/khaosstudios) to support continued development. Tips are always optional.
 
