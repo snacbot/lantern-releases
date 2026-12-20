@@ -3,6 +3,22 @@
     <channel>
         <title>Lantern</title>
         <item>
+            <title>0.3.7</title>
+            <pubDate>Sun, 20 Dec 2026 12:24:43 -0600</pubDate>
+            <sparkle:version>12</sparkle:version>
+            <sparkle:shortVersionString>0.3.7</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[# Lantern 0.3.7 for Mac
+
+- Smaller deliberate mouse shakes can restore brightness. System motion no longer interrupts a shake from a verified Synergy helper.
+- Shake detection uses event timestamps and filters out rapid cursor jumps.
+- Opening a full-screen window while already idle no longer cancels idle dimming.
+- Display rescans preserve active software dimming when hardware control appears late.
+- The local rolling log now records recovery, brightness requests, confirmed writes, hardware changes and display sleep transitions without verbose logging.
+]]></description>
+            <enclosure url="https://github.com/snacbot/lantern-releases/releases/download/mac-v0.3.7/Lantern-0.3.7.dmg" length="5976789" type="application/octet-stream" sparkle:edSignature="WT7m3kuq4djpFC99nm+8Ti84p0eDr43mnFzoSYfeFoDYJF+3KZzXssxqPOr9lQ4FKagrnL46QH1RC3x1hnC+AQ=="/>
+        </item>
+        <item>
             <title>0.3.3</title>
             <pubDate>Fri, 11 Dec 2026 16:38:37 -0600</pubDate>
             <sparkle:version>10</sparkle:version>
