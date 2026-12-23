@@ -3,6 +3,25 @@
     <channel>
         <title>Lantern</title>
         <item>
+            <title>0.3.9</title>
+            <pubDate>Wed, 23 Dec 2026 00:17:43 -0600</pubDate>
+            <sparkle:version>14</sparkle:version>
+            <sparkle:shortVersionString>0.3.9</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[# Lantern 0.3.9 for Mac
+
+- Make your computers private with one code. Create it in Settings > Network, then enter it once on each of your other computers. Every computer with the code connects, and nothing else does.
+- A computer whose earlier pairing stopped working, for example after a reset, now reconnects on its own.
+- Opening Settings > Account while signed out no longer crashes Lantern.
+- KhaosID sign-ins survive starting offline, and Restore purchase finds purchases made with your account.
+- Copy, paste, undo and Command-W now work in Settings, and the shortcut recorder rejects shortcuts that would interfere with typing.
+- Invalid values in the settings file no longer reset your other settings or stop Lantern from opening.
+- New installs ask before starting Lantern at login.
+- This Mac release remains a public preview.
+]]></description>
+            <enclosure url="https://github.com/snacbot/lantern-releases/releases/download/mac-v0.3.9/Lantern-0.3.9.dmg" length="6230857" type="application/octet-stream" sparkle:edSignature="AhOb7N1HiQVlMioOCA2HKYuExSR4kR9ZQRyx2UWoLE7LjoU8MHv1xs8zcJ89nD7EAJAnechxKRSvKIeHqV/LAw=="/>
+        </item>
+        <item>
             <title>0.3.7</title>
             <pubDate>Sun, 20 Dec 2026 12:24:43 -0600</pubDate>
             <sparkle:version>12</sparkle:version>
