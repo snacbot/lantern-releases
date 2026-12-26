@@ -15,6 +15,8 @@
   <a href="https://buymeacoffee.com/khaosstudios">Buy Me a Coffee</a>
 </p>
 
+Matching two screens? [Compare them in your browser for free](https://khaosstudio.com/lantern/monitor-brightness-test/). Open the test on each monitor, then adjust one screen until the shades look alike. No account or installation needed.
+
 ## Find your Lantern
 
 | Windows | Mac · Public preview |
