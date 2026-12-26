@@ -1,0 +1,36 @@
+name: Verify published Windows installer and launch
+on: workflow_dispatch
+permissions: {}
+jobs:
+  launch:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - name: Verify release hashes, per-user install and five isolated launches
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = '0.3.15'
+          $installerHash = '6A0A9D08CD0160CB441773FAFFA5813FF3459E563464C99B2FAA031FFE971D69'
+          $appHash = '371DF1A270CBF4102FC7516BB4173370BAEDD632D8160722765FD7FF614BC9FF'
+          $url = "https://github.com/snacbot/lantern-releases/releases/download/v$version/Lantern-$version-setup.exe"
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs/Lantern/lantern.exe'
+          if (Test-Path $exe) { throw 'Expected no existing installation' }
+          Write-Host "Testing $url on $env:ImageOS $env:ImageVersion"
+          Invoke-WebRequest $url -OutFile setup.exe
+          if ((Get-FileHash setup.exe).Hash -ne $installerHash) { throw 'Installer hash mismatch' }
+          $setup = Start-Process .\setup.exe -Wait -PassThru -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/NoLaunch=1','/TASKS=""'
+          if ($setup.ExitCode -ne 0) { throw "Setup failed $($setup.ExitCode)" }
+          if ((Get-FileHash $exe).Hash -ne $appHash) { throw 'Installed executable hash mismatch' }
+          Write-Host "Verified setup $installerHash and installed app $appHash"
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{8C1B2E4A-5F3D-4E7A-9B61-3A2D7C9E0F14}_is1'
+          if ((Get-ItemProperty -LiteralPath $key).DisplayVersion -ne $version) { throw 'Wrong DisplayVersion' }
+          if (Get-Process lantern -ErrorAction SilentlyContinue) { throw '/NoLaunch was ignored' }
+          foreach ($i in 1..5) {
+            $app = Start-Process $exe -PassThru -Wait -ArgumentList "--config-dir profile-$i --fake-displays 2 --state-file state-$i.json --exit-after 4"
+            if ($app.ExitCode -ne 0) { throw "Launch $i failed $($app.ExitCode)" }
+            $state = Get-Content "state-$i.json" -Raw | ConvertFrom-Json
+            if ($state.local.Count -ne 2) { throw 'Missing simulated displays' }
+            Write-Host "Launch $i passed with two simulated displays and exit code 0"
+          }
