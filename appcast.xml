@@ -3,6 +3,37 @@
     <channel>
         <title>Lantern</title>
         <item>
+            <title>0.3.14</title>
+            <pubDate>Fri, 25 Dec 2026 23:47:03 -0600</pubDate>
+            <sparkle:version>19</sparkle:version>
+            <sparkle:shortVersionString>0.3.14</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[# Lantern 0.3.14 for Mac
+
+**Your choices**
+- New installs connect to other computers only after you share a private code or pair them. Existing installs keep connecting automatically, and Settings → Network now has a Turn off button.
+- Usage analytics are sent only after you say yes. Sending pauses after this update until you answer.
+- A short guide helps you set up Lantern the first time. You can skip it.
+
+**Screens and schedules**
+- One monitor that stops responding no longer blocks the others.
+- Software dimming stops at 80% dark, so you can always see the slider. Monitors that control their own backlight still go to 0%.
+- Excluding a monitor no longer lets the slider of an identical screen beside it control the excluded one.
+- Fixed a crash while Lantern looked for monitors.
+- Overnight schedules carry the last event over from the day before.
+
+**Phones, updates and sign-in**
+- Approved phones stay approved until you revoke them, and scrolling no longer changes brightness. The phone page is available in Spanish.
+- Updates wait until you are not using Lantern, and dimming returns afterward.
+- When a trial ends, Lantern says why controls are locked. You can still restore full brightness.
+- Lantern explains what to do when a sign-in link expires or cannot be opened.
+- If macOS denies access to your license in Keychain, Lantern now explains why controls are locked.
+
+This Mac release remains a public preview.
+]]></description>
+            <enclosure url="https://github.com/snacbot/lantern-releases/releases/download/mac-v0.3.14/Lantern-0.3.14.dmg" length="6721286" type="application/octet-stream" sparkle:edSignature="2ntCJrUFcvGNYuDSAzgp3jQk40W8/28QcsyACw5JTVPR12WAzea7nB0/PCv/a9CMAt14UNu4O9ZA0dT+X9cbAA=="/>
+        </item>
+        <item>
             <title>0.3.13</title>
             <pubDate>Thu, 24 Dec 2026 01:56:43 -0600</pubDate>
             <sparkle:version>18</sparkle:version>
