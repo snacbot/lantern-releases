@@ -3,12 +3,13 @@
 </p>
 
 <p align="center">
-  Comfortable brightness for every screen, from your system tray or menu bar.
+  Adjust external monitor brightness from your Windows system tray or Mac menu bar.
   <br>
-  Adjust one display, a whole computer, or your connected computers together.
+  Try every feature free for 7 days. One purchase covers your Macs and Windows PCs.
 </p>
 
 <p align="center">
+  <a href="https://khaosstudio.com/lantern/#experience">Try the interactive demo</a> &nbsp; · &nbsp;
   <a href="https://github.com/snacbot/lantern-releases/releases">Release notes</a> &nbsp; · &nbsp;
   <a href="https://github.com/snacbot/lantern-releases/issues">Get help</a> &nbsp; · &nbsp;
   <a href="https://buymeacoffee.com/khaosstudios">Buy Me a Coffee</a>
@@ -48,8 +49,8 @@ Both apps use `Lantern.app`, so they cannot share an applications folder.
 ## Small setup. Everyday comfort.
 
 1. **Install Lantern** on the computers you want to control.
-2. **Open the tray or menu bar icon** to find your displays and adjust brightness.
-3. **Connect on a trusted local network** using the same Lantern connection port on each computer.
+2. **Open the tray or menu bar icon.** Move one display’s slider a little, then back. If nothing changes, [check your monitor and dock](https://khaosstudio.com/lantern/external-monitor-brightness/).
+3. **Want to adjust a second computer?** On a trusted local network, create a private code in **Settings → Network** on one computer and enter it on the other. Skip this step for a single computer.
 
 Hardware brightness depends on your monitor, cable and dock. Software dimming darkens the image while Lantern is running; it does not turn off the physical backlight.
 
