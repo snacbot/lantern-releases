@@ -17,6 +17,8 @@
 
 Matching two screens? [Compare them in your browser for free](https://khaosstudio.com/lantern/monitor-brightness-test/). Open the test on each monitor, then adjust one screen until the shades look alike. No account or installation needed.
 
+**Want a free copy?** [Reply to our public monitor discussion](https://khaosstudio.com/lantern/desks/). You can ask for a copy, tell us about your setup or share a problem. Once we publish your reply, we’ll add the full app to your Khaos ID. One copy per person. No purchase or review needed.
+
 ## Find your Lantern
 
 | Windows | Mac · Public preview |
