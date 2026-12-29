@@ -105,18 +105,45 @@ jobs:
             if (!$install.WaitForExit(30000)) {
               # Read dialog text on this isolated VM. Do not invoke any buttons.
               Write-Host "Setup log created: $(Test-Path $setupLog)"
+              $cached = Join-Path $env:TEMP "WinGet\KhaosStudios.Lantern.$version\Lantern-$version-setup.exe"
+              if (Test-Path $cached) {
+                $zone = Get-Content $cached -Stream Zone.Identifier -ErrorAction SilentlyContinue | Where-Object { $_ -match '^ZoneId=\d+$' }
+                $signing = (Get-AuthenticodeSignature $cached).Status
+                Write-Host "Downloaded setup: $zone Authenticode=$signing"
+              }
               $probe = {
                 $ErrorActionPreference = 'Stop'
                 Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
                 $all = [Windows.Automation.Condition]::TrueCondition
-                # A service session may not expose a desktop tree. Read the actual
-                # process window instead and only inspect its non-editable labels.
+                # The "Window Dialog" returned by MainWindowHandle is an empty
+                # owner, not the modal popup. Include owned top-level windows.
+                Add-Type -TypeDefinition @'
+          using System;
+          using System.Collections.Generic;
+          using System.Runtime.InteropServices;
+          public static class SetupPrompts {
+              private delegate bool Visitor(IntPtr window, IntPtr data);
+              [DllImport("user32.dll")] private static extern bool EnumWindows(Visitor visit, IntPtr data);
+              [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out int pid);
+              [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
+              public static IntPtr[] Visible(int[] processes) {
+                  var windows = new List<IntPtr>();
+                  EnumWindows((window, ignored) => {
+                      int id;
+                      GetWindowThreadProcessId(window, out id);
+                      if (Array.IndexOf(processes, id) >= 0 && IsWindowVisible(window)) windows.Add(window);
+                      return true;
+                  }, IntPtr.Zero);
+                  return windows.ToArray();
+              }
+          }
+          '@
                 $owners = Get-Process -Name 'winget','smartscreen','consent','Lantern*' -ErrorAction SilentlyContinue
-                foreach ($owner in $owners) {
-                  $handle = $owner.MainWindowHandle
-                  "Process: $($owner.ProcessName), session: $($owner.SessionId), window: $handle"
-                  if ($handle -eq [IntPtr]::Zero) { continue }
+                $handles = [SetupPrompts]::Visible([int[]]$owners.Id)
+                "Visible package windows: $($handles.Length)"
+                foreach ($handle in $handles) {
                   $window = [Windows.Automation.AutomationElement]::FromHandle($handle)
+                  $owner = Get-Process -Id $window.Current.ProcessId
                   "Dialog owner: $($owner.ProcessName), class: $($window.Current.ClassName), title: $($window.Current.Name)"
                   $items = $window.FindAll([Windows.Automation.TreeScope]::Descendants, $all)
                   "Dialog elements: $($items.Count)"
