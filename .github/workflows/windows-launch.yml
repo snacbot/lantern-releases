@@ -11,9 +11,9 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $version = '0.3.15'
-          $installerHash = '6A0A9D08CD0160CB441773FAFFA5813FF3459E563464C99B2FAA031FFE971D69'
-          $appHash = '371DF1A270CBF4102FC7516BB4173370BAEDD632D8160722765FD7FF614BC9FF'
+          $version = '0.3.16'
+          $installerHash = 'B0CD35D8A79EE7DF345ABC8C6010C748E21600150D30BEABB16DEC6D7DEBC0FF'
+          $appHash = '627CC6B8D8483D975EEB9C04F341B26722A7CEAE21EC371A88BDD7A62480A600'
           $url = "https://github.com/snacbot/lantern-releases/releases/download/v$version/Lantern-$version-setup.exe"
           $exe = Join-Path $env:LOCALAPPDATA 'Programs/Lantern/lantern.exe'
           if (Test-Path $exe) { throw 'Expected no existing installation' }

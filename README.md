@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="assets/lantern-hero.svg" alt="Lantern — A little light. A lot more comfort. Brightness control for Windows and Mac." width="100%">
+  <img src="assets/lantern-hero.svg" alt="Lantern — Every screen. Every computer. Free. Brightness control for Windows and Mac." width="100%">
 </p>
 
 <p align="center">
-  Adjust external monitor brightness from your Windows system tray or Mac menu bar.
+  Control brightness across your Macs and Windows PCs for free.
   <br>
-  Try every feature free for 7 days. One purchase covers your Macs and Windows PCs.
+  No account required. Try Lantern Pro for 7 days, then keep Free or upgrade for $4.99 once.
 </p>
 
 <p align="center">
@@ -21,10 +21,12 @@ Matching two screens? [Compare them in your browser for free](https://khaosstudi
 
 | Windows | Mac · Public preview |
 | :--- | :--- |
-| **[Download for Windows ↗](https://github.com/snacbot/lantern-releases/releases/latest/download/Lantern-setup.exe)** | **[Download for Mac ↗](https://github.com/snacbot/lantern-releases/releases/download/mac-v0.3.15/Lantern.dmg)** |
+| **[Download for Windows ↗](https://github.com/snacbot/lantern-releases/releases/latest/download/Lantern-setup.exe)** | **[Download for Mac ↗](https://github.com/snacbot/lantern-releases/releases/download/mac-v0.3.16/Lantern.dmg)** |
 | Windows 10 or later · x64 | macOS 13 or later · Apple Silicon & Intel |
 | Run setup, then find Lantern in your system tray. | Open the DMG, drag Lantern to Applications, then open it. |
-| [Windows release notes](https://github.com/snacbot/lantern-releases/releases/latest) | [Mac preview notes](https://github.com/snacbot/lantern-releases/releases/tag/mac-v0.3.15) |
+| [Windows release notes](https://github.com/snacbot/lantern-releases/releases/latest) | [Mac preview notes](https://github.com/snacbot/lantern-releases/releases/tag/mac-v0.3.16) |
+
+Usage analytics are on by default in 0.3.16. Existing opt-outs are preserved. Turn off **Share usage analytics** in **Settings → About & Updates**. [Privacy details](https://khaosstudio.com/privacy#lantern).
 
 **The Windows installer is unsigned.** Windows may show an unknown publisher or SmartScreen warning. Lantern verifies in-app updates with a separately signed manifest.
 
@@ -40,19 +42,20 @@ Both apps use `Lantern.app`, so they cannot share an applications folder.
 
 </details>
 
-## Make every screen feel right
+## Free or Pro?
 
-| A calmer workspace | Less reaching for controls |
+| Lantern Free | Lantern Pro · $4.99 USD once |
 | :--- | :--- |
-| **Fine-tune each display.** Set brightness individually or adjust a whole group at once. | **Connect your computers.** Bring your Windows PC and Mac into the same local workspace. |
-| **Keep your setup tidy.** Rename, reorder, or hide displays to match your desk. | **Save your favorites.** Use presets and keyboard shortcuts for the brightness you like. |
-| **Dim more displays.** Use software dimming where supported, including DisplayLink setups. | **Get back to full brightness.** Restore your local screens with a button or keyboard shortcut. |
+| Adjust one display, a computer or all connected computers | Save groups and presets across computers |
+| Pair computers individually on your local network | Create a shared private code and control screens from your phone |
+| Use basic brightness shortcuts and restore to 100% | Customize shortcuts, automate changes and use the Stream Deck plugin |
+| Use hardware brightness or software dimming where supported | Adjust advanced monitor controls on compatible displays |
 
 ## Small setup. Everyday comfort.
 
 1. **Install Lantern** on the computers you want to control.
 2. **Open the tray or menu bar icon.** Move one display’s slider a little, then back. If nothing changes, [check your monitor and dock](https://khaosstudio.com/lantern/external-monitor-brightness/).
-3. **Want to adjust a second computer?** On a trusted local network, create a private code in **Settings → Network** on one computer and enter it on the other. Skip this step for a single computer.
+3. **Want to adjust a second computer?** Update both computers to 0.3.16 or later. On a trusted local network, pair them individually in **Settings → Network**. With Pro you can also create a private code to share across your computers.
 
 Hardware brightness depends on your monitor, cable and dock. Software dimming darkens the image while Lantern is running; it does not turn off the physical backlight.
 
@@ -102,7 +105,7 @@ Automatic updates contact release and download servers. Purchases open in Stripe
 
 **Something not quite right?** [Report an issue](https://github.com/snacbot/lantern-releases/issues) with your Lantern and OS versions, monitor model, and cable or dock details. Review screenshots and logs for private computer names, addresses and pairing keys before posting.
 
-**Lantern costs $4.99 USD once.** No subscription. Lantern starts a seven-day free trial on Windows and Mac, and connected computers share the latest trial end; buy in **Settings → Account**. One purchase covers your own Macs and Windows PCs, including work computers. [Refund policy](https://khaosstudio.com/refund).
+**Manual brightness stays free.** New users get a seven-day Pro trial. When it ends, Free continues automatically. Upgrade in **Settings → Account** for $4.99 USD once across your own Macs and Windows PCs. Existing purchases include Pro. [Refund policy](https://khaosstudio.com/refund).
 
 **Enjoying Lantern?** [Buy Me a Coffee](https://buymeacoffee.com/khaosstudios) to support continued development. Tips are always optional.
 
