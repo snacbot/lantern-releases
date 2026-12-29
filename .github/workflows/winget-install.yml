@@ -56,6 +56,8 @@ jobs:
           }
           winget --version
           $restoreLocal = $false
+          $trace = $false
+          $eventSource = 'LanternSetupProcess'
           try {
             if ($env:OPERATION -eq 'catalog') {
               $target = @('--id', 'KhaosStudios.Lantern', '--exact', '--source', 'winget', '--version', $version)
@@ -101,6 +103,13 @@ jobs:
             }
             $setupLog = Join-Path $env:RUNNER_TEMP 'LanternSetup.log'
             $options = @('install') + $target + @('--silent','--disable-interactivity','--verbose-logs','--log',$setupLog)
+            # Distinguish a blocked shell launch from a setup process that exited
+            # before polling. No security policy or download metadata is modified.
+            $processQuery = "SELECT * FROM Win32_ProcessStartTrace WHERE ProcessName LIKE 'Lantern%' OR ProcessName = 'smartscreen.exe' OR ProcessName = 'winget.exe' OR ProcessName = 'consent.exe'"
+            Register-CimIndicationEvent -Query $processQuery -SourceIdentifier $eventSource -ErrorAction Continue | Out-Null
+            $traceFile = Join-Path $env:RUNNER_TEMP 'LanternInstall.etl'
+            logman create trace LanternInstall -p Microsoft-Windows-SmartScreen 0xffffffffffffffff 5 -o $traceFile -ets
+            $trace = $LASTEXITCODE -eq 0
             $install = Start-Process winget.exe -ArgumentList $options -PassThru -NoNewWindow
             if (!$install.WaitForExit(30000)) {
               # Read dialog text on this isolated VM. Do not invoke any buttons.
@@ -161,7 +170,7 @@ jobs:
               Receive-Job $job -ErrorAction Continue | ForEach-Object { Write-Host $_ }
               Remove-Job $job -Force
             }
-            if (!$install.WaitForExit(60000)) {
+            if (!$install.WaitForExit(180000)) {
               # Only inspect this disposable VM's package installation.
               Write-Host "Lantern executable present: $(Test-Path $exe)"
               Get-Process -Name '*Lantern*','*.tmp','winget','consent','smartscreen' -ErrorAction SilentlyContinue |
@@ -180,6 +189,32 @@ jobs:
             if ($restoreLocal) {
               winget settings --disable LocalManifestFiles
               if ($LASTEXITCODE) { throw 'Cannot restore local manifest setting' }
+            }
+            if (Get-EventSubscriber -SourceIdentifier $eventSource -ErrorAction SilentlyContinue) {
+              Get-Event -SourceIdentifier $eventSource -ErrorAction SilentlyContinue | ForEach-Object {
+                $start = $_.SourceEventArgs.NewEvent
+                Write-Host "Process start: $($start.ProcessName) id=$($start.ProcessID) parent=$($start.ParentProcessID)"
+              }
+              Unregister-Event -SourceIdentifier $eventSource
+            }
+            if ($trace) {
+              logman stop LanternInstall -ets
+              if ($LASTEXITCODE) { Write-Warning "Cannot finalize installer diagnostics" }
+              # No trace upload. Show only verdict/interaction metadata, never
+              # process arguments, full paths, URLs, user IDs, or raw event text.
+              Get-WinEvent -Path $traceFile -Oldest -ErrorAction SilentlyContinue | Where-Object {
+                $_.ProviderName -eq 'Microsoft-Windows-SmartScreen'
+              } | Select-Object -Last 25 | ForEach-Object {
+                $data = ([xml]$_.ToXml()).Event.EventData.Data
+                $isSetup = [bool]($data.'#text' -match 'Lantern-[0-9.]+-setup[.]exe')
+                $fields = foreach ($entry in $data) {
+                  if ($entry.Name -match '^[a-zA-Z]*(Decision|Reputation|Verdict|Warning|Action|Result|Status|Prompt|Response|Dialog|Error|CallingProcessId)[a-zA-Z]*$' -and $entry.'#text' -match '^[a-zA-Z0-9 _-]{1,60}$') {
+                    "$($entry.Name)=$($entry.'#text')"
+                  }
+                }
+                Write-Host "SmartScreen event $($_.Id) LanternSetup=$isSetup $fields"
+              }
+              Remove-Item -LiteralPath $traceFile -ErrorAction SilentlyContinue
             }
           }
           if ((Get-FileHash $exe).Hash -ne 'a7ef6294df153cd12ff8c5252d1382a1383c725ddf72c97c22d405e8c33ec4d5') { throw 'Installed executable hash mismatch' }
