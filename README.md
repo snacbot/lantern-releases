@@ -21,12 +21,12 @@ Matching two screens? [Compare them in your browser for free](https://khaosstudi
 
 | Windows | Mac · Public preview |
 | :--- | :--- |
-| **[Download for Windows ↗](https://github.com/snacbot/lantern-releases/releases/latest/download/Lantern-setup.exe)** | **[Download for Mac ↗](https://github.com/snacbot/lantern-releases/releases/download/mac-v0.3.16/Lantern.dmg)** |
+| **[Download for Windows ↗](https://github.com/snacbot/lantern-releases/releases/latest/download/Lantern-setup.exe)** | **[Download for Mac ↗](https://github.com/snacbot/lantern-releases/releases/download/mac-v3.16.1/Lantern.dmg)** |
 | Windows 10 or later · x64 | macOS 13 or later · Apple Silicon & Intel |
 | Run setup, then find Lantern in your system tray. | Open the DMG, drag Lantern to Applications, then open it. |
-| [Windows release notes](https://github.com/snacbot/lantern-releases/releases/latest) | [Mac preview notes](https://github.com/snacbot/lantern-releases/releases/tag/mac-v0.3.16) |
+| [Windows release notes](https://github.com/snacbot/lantern-releases/releases/latest) | [Mac preview notes](https://github.com/snacbot/lantern-releases/releases/tag/mac-v3.16.1) |
 
-Usage analytics are on by default in 0.3.16. Existing opt-outs are preserved. Turn off **Share usage analytics** in **Settings → About & Updates**. [Privacy details](https://khaosstudio.com/privacy#lantern).
+Usage analytics have been on by default since 0.3.16. Existing opt-outs are preserved. Turn off **Share usage analytics** in **Settings → About & Updates**. [Privacy details](https://khaosstudio.com/privacy#lantern).
 
 **The Windows installer is unsigned.** Windows may show an unknown publisher or SmartScreen warning. Lantern verifies in-app updates with a separately signed manifest.
 
@@ -55,7 +55,7 @@ Both apps use `Lantern.app`, so they cannot share an applications folder.
 
 1. **Install Lantern** on the computers you want to control.
 2. **Open the tray or menu bar icon.** Move one display’s slider a little, then back. If nothing changes, [check your monitor and dock](https://khaosstudio.com/lantern/external-monitor-brightness/).
-3. **Want to adjust a second computer?** Update both computers to 0.3.16 or later. On a trusted local network, pair them individually in **Settings → Network**. With Pro you can also create a private code to share across your computers.
+3. **Want to adjust a second computer?** Update both computers to the latest release. On a trusted local network, pair them individually in **Settings → Network**. With Pro you can also create a private code to share across your computers.
 
 Hardware brightness depends on your monitor, cable and dock. Software dimming darkens the image while Lantern is running; it does not turn off the physical backlight.
 
