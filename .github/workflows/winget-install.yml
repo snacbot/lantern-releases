@@ -61,10 +61,32 @@ jobs:
             if ((Get-FileHash client.msixbundle).Hash -ne $appHash) { throw 'Client hash mismatch' }
             if ((Get-FileHash deps.zip).Hash -ne $depsHash) { throw 'Dependency hash mismatch' }
             Expand-Archive deps.zip -DestinationPath deps
-            powershell.exe -NoProfile -Command 'Add-AppxPackage -Path .\client.msixbundle -DependencyPath (Get-ChildItem .\deps\$env:WINGET_DEPENDENCIES\*.appx).FullName -ErrorAction Stop'
+            # Widgets holds a shared dependency open on the clean Windows 11
+            # ARM64 image. Use installed dependencies first. Only on this
+            # disposable runner can AppX close apps using that dependency.
+            $prepareClient = Join-Path $env:RUNNER_TEMP 'Prepare-LanternTestClient.ps1'
+            @'
+              $ErrorActionPreference = "Stop"
+              $desktop = $env:RUNNER_ENVIRONMENT -eq "github-hosted" -and $env:RUNNER_ARCH -eq "ARM64"
+              $pkg = @{ Path = ".\client.msixbundle" }
+              if ($desktop) {
+                try {
+                  Add-AppxPackage @pkg
+                  exit 0
+                } catch {
+                  if ($_ -notmatch "0x80073CF3|0x80073D02") { throw }
+                  Write-Host "Installing pinned WinGet dependencies on the disposable Windows 11 VM."
+                }
+              }
+              $pkg.DependencyPath = (Get-ChildItem .\deps\$env:WINGET_DEPENDENCIES\*.appx).FullName
+              Add-AppxPackage @pkg -ForceApplicationShutdown:$desktop
+          '@ | Set-Content -LiteralPath $prepareClient -Encoding ascii
+            powershell.exe -NoProfile -File $prepareClient
             if ($LASTEXITCODE) { throw 'Cannot prepare WinGet on the hosted VM' }
           }
-          winget --version
+          $actual = winget --version
+          if ($LASTEXITCODE -or [version]$actual.TrimStart('v') -lt [version]$env:CLIENT) { throw 'Unexpected WinGet version' }
+          Write-Host $actual
           $restoreLocal = $false
           $trace = $false
           $eventSource = 'LanternSetupProcess'
