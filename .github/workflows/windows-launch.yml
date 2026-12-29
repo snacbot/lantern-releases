@@ -11,15 +11,28 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $version = '0.3.16'
-          $installerHash = 'B0CD35D8A79EE7DF345ABC8C6010C748E21600150D30BEABB16DEC6D7DEBC0FF'
-          $appHash = '627CC6B8D8483D975EEB9C04F341B26722A7CEAE21EC371A88BDD7A62480A600'
+          $version = '3.16.1'
+          $installerHash = '470A742CA1E6DC341C179E0CA814CA539FFB22CF0FEE09B835FA807FF9C0FDAE'
+          $appHash = 'A7EF6294DF153CD12FF8C5252D1382A1383C725DDF72C97C22D405E8C33EC4D5'
           $url = "https://github.com/snacbot/lantern-releases/releases/download/v$version/Lantern-$version-setup.exe"
           $exe = Join-Path $env:LOCALAPPDATA 'Programs/Lantern/lantern.exe'
           if (Test-Path $exe) { throw 'Expected no existing installation' }
           Write-Host "Testing $url on $env:ImageOS $env:ImageVersion"
           Invoke-WebRequest $url -OutFile setup.exe
           if ((Get-FileHash setup.exe).Hash -ne $installerHash) { throw 'Installer hash mismatch' }
+          # Verify the published update with the previous release's built-in trust key.
+          $releases = 'https://github.com/snacbot/lantern-releases/releases/download'
+          Invoke-WebRequest "$releases/v0.3.16/Lantern-0.3.16-windows-x64.exe" -OutFile previous.exe
+          if ((Get-FileHash previous.exe).Hash -ne '627CC6B8D8483D975EEB9C04F341B26722A7CEAE21EC371A88BDD7A62480A600') { throw 'Previous client hash mismatch' }
+          New-Item -ItemType Directory -Path update | Out-Null
+          foreach ($name in @('windows-update.json','windows-update.json.sig',"Lantern-$version-windows-x64.exe")) {
+            Invoke-WebRequest "$releases/v$version/$name" -OutFile (Join-Path update $name)
+          }
+          if ((Get-FileHash "update/Lantern-$version-windows-x64.exe").Hash -ne $appHash) { throw 'Update hash mismatch' }
+          if ((Get-Content update/windows-update.json -Raw | ConvertFrom-Json).version -ne $version) { throw 'Wrong update version' }
+          $check = Start-Process .\previous.exe -PassThru -Wait -ArgumentList '--verify-update-package','update'
+          if ($check.ExitCode -ne 0) { throw "Previous client rejected update: $($check.ExitCode)" }
+          Write-Host "Lantern 0.3.16 verified the published $version update signature and payload"
           $setup = Start-Process .\setup.exe -Wait -PassThru -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/NoLaunch=1','/TASKS=""'
           if ($setup.ExitCode -ne 0) { throw "Setup failed $($setup.ExitCode)" }
           if ((Get-FileHash $exe).Hash -ne $appHash) { throw 'Installed executable hash mismatch' }
