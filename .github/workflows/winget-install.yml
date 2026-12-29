@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       operation:
-        description: Download verifies the installer hash. Install also requires unattended setup.
+        description: Download or install the submitted manifests, or install the exact package from the Microsoft catalog.
         type: choice
-        options: [download, install]
+        options: [download, install, catalog]
         required: true
         default: install
       client:
@@ -32,19 +32,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Expected a disposable runner' }
           $version = '3.16.1'
-          $commit = 'cfb246eb043b3f0da58412ad6961437626524e79'
-          $hashes = @{
-            'KhaosStudios.Lantern.installer.yaml' = 'bb3151ab208bcac38bd26169df708b0888a5d8f43a7ef5849ce895d713d315a2'
-            'KhaosStudios.Lantern.locale.en-US.yaml' = 'be904490f4ff923fdfcd7a305bf6e4eb8f397c3a7387c324d40ded505f11ee03'
-            'KhaosStudios.Lantern.yaml' = 'e41a498bc1e522b496d4a5fc19c368cc43b5edc1a68ac7f65799756edf6ecca4'
-          }
-          $base = "https://raw.githubusercontent.com/snacbot/winget-pkgs/$commit/manifests/k/KhaosStudios/Lantern/$version"
-          $manifest = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'lantern-manifest')
-          foreach ($name in $hashes.Keys) {
-            $file = Join-Path $manifest.FullName $name
-            Invoke-WebRequest "$base/$name" -OutFile $file
-            if ((Get-FileHash $file).Hash -ne $hashes[$name]) { throw "Unexpected manifest $name" }
-          }
+          $expectedSetup = '470a742ca1e6dc341c179e0ca814ca539ffb22cf0fee09b835fa807ff9c0fdae'
           $exe = Join-Path $env:LOCALAPPDATA 'Programs/Lantern/lantern.exe'
           if (Test-Path $exe) { throw 'Expected a clean installation' }
           # Some Server 2025 images ship WinGet 1.11, older than the 1.12 schema.
@@ -67,54 +55,83 @@ jobs:
             if ($LASTEXITCODE) { throw 'Cannot prepare WinGet on the hosted VM' }
           }
           winget --version
-          winget validate --manifest $manifest.FullName --disable-interactivity
-          if ($LASTEXITCODE) { throw 'Validation failed' }
-          $enabled = (winget settings export | ConvertFrom-Json).adminSettings.LocalManifestFiles
-          if ($LASTEXITCODE -or $enabled -isnot [bool]) { throw 'Cannot read local manifest setting' }
+          $restoreLocal = $false
           try {
-            if (!$enabled) {
-              winget settings --enable LocalManifestFiles
-              if ($LASTEXITCODE) { throw 'Cannot enable local manifests on hosted VM' }
-            }
+            if ($env:OPERATION -eq 'catalog') {
+              $target = @('--id', 'KhaosStudios.Lantern', '--exact', '--source', 'winget', '--version', $version)
+              $details = winget show @target --disable-interactivity
+              if ($LASTEXITCODE) { $details; throw 'Catalog lookup failed. Confirm Microsoft approval and indexing.' }
+              if (($details -join ' ') -notmatch $expectedSetup) { throw 'Unexpected catalog installer hash' }
+              Write-Host "Catalog lists Lantern $version with the expected SHA-256."
+            } elseif ($env:OPERATION -in 'install','download') {
+              $commit = 'cfb246eb043b3f0da58412ad6961437626524e79'
+              $hashes = @{
+                'KhaosStudios.Lantern.installer.yaml' = 'bb3151ab208bcac38bd26169df708b0888a5d8f43a7ef5849ce895d713d315a2'
+                'KhaosStudios.Lantern.locale.en-US.yaml' = 'be904490f4ff923fdfcd7a305bf6e4eb8f397c3a7387c324d40ded505f11ee03'
+                'KhaosStudios.Lantern.yaml' = 'e41a498bc1e522b496d4a5fc19c368cc43b5edc1a68ac7f65799756edf6ecca4'
+              }
+              $base = "https://raw.githubusercontent.com/snacbot/winget-pkgs/$commit/manifests/k/KhaosStudios/Lantern/$version"
+              $manifest = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'lantern-manifest')
+              foreach ($name in $hashes.Keys) {
+                $file = Join-Path $manifest.FullName $name
+                Invoke-WebRequest "$base/$name" -OutFile $file
+                if ((Get-FileHash $file).Hash -ne $hashes[$name]) { throw "Unexpected manifest $name" }
+              }
+              winget validate --manifest $manifest.FullName --disable-interactivity
+              if ($LASTEXITCODE) { throw 'Validation failed' }
+              $enabled = (winget settings export | ConvertFrom-Json).adminSettings.LocalManifestFiles
+              if ($LASTEXITCODE -or $enabled -isnot [bool]) { throw 'Cannot read local manifest setting' }
+              if (!$enabled) {
+                winget settings --enable LocalManifestFiles
+                if ($LASTEXITCODE) { throw 'Cannot enable local manifests on hosted VM' }
+                $restoreLocal = $true
+              }
+              $target = @('--manifest', $manifest.FullName)
+            } else { throw 'Unknown operation' }
             if ($env:OPERATION -eq 'download') {
               $out = Join-Path $env:RUNNER_TEMP 'download'
               winget download --manifest $manifest.FullName --download-directory $out --disable-interactivity
               if ($LASTEXITCODE) { throw 'WinGet download failed' }
               $files = @(Get-ChildItem $out -Recurse -File -Filter '*.exe')
-              if ($files.Count -ne 1 -or (Get-FileHash $files[0].FullName).Hash -ne '470a742ca1e6dc341c179e0ca814ca539ffb22cf0fee09b835fa807ff9c0fdae') {
+              if ($files.Count -ne 1 -or (Get-FileHash $files[0].FullName).Hash -ne $expectedSetup) {
                 throw 'Installer hash mismatch'
               }
               Write-Host "WinGet downloaded Lantern $version with the expected SHA-256. No installation requested."
               return
             }
-            if ($env:OPERATION -ne 'install') { throw 'Expected download or install' }
             $setupLog = Join-Path $env:RUNNER_TEMP 'LanternSetup.log'
-            $options = @('install','--manifest',$manifest.FullName,'--silent','--disable-interactivity','--verbose-logs','--log',$setupLog)
+            $options = @('install') + $target + @('--silent','--disable-interactivity','--verbose-logs','--log',$setupLog)
             $install = Start-Process winget.exe -ArgumentList $options -PassThru -NoNewWindow
             if (!$install.WaitForExit(30000)) {
               # Read dialog text on this isolated VM. Do not invoke any buttons.
               Write-Host "Setup log created: $(Test-Path $setupLog)"
               $probe = {
+                $ErrorActionPreference = 'Stop'
                 Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
-                $root = [Windows.Automation.AutomationElement]::RootElement
                 $all = [Windows.Automation.Condition]::TrueCondition
-                $windows = $root.FindAll([Windows.Automation.TreeScope]::Children, $all)
-                foreach ($window in $windows) {
-                  $owner = Get-Process -Id $window.Current.ProcessId -ErrorAction SilentlyContinue
-                  if ($owner.ProcessName -notmatch '^(winget|smartscreen|consent|Lantern.*)$') { continue }
-                  Write-Host "Dialog owner: $($owner.ProcessName), class: $($window.Current.ClassName)"
+                # A service session may not expose a desktop tree. Read the actual
+                # process window instead and only inspect its non-editable labels.
+                $owners = Get-Process -Name 'winget','smartscreen','consent','Lantern*' -ErrorAction SilentlyContinue
+                foreach ($owner in $owners) {
+                  $handle = $owner.MainWindowHandle
+                  "Process: $($owner.ProcessName), session: $($owner.SessionId), window: $handle"
+                  if ($handle -eq [IntPtr]::Zero) { continue }
+                  $window = [Windows.Automation.AutomationElement]::FromHandle($handle)
+                  "Dialog owner: $($owner.ProcessName), class: $($window.Current.ClassName), title: $($window.Current.Name)"
                   $items = $window.FindAll([Windows.Automation.TreeScope]::Descendants, $all)
+                  "Dialog elements: $($items.Count)"
                   foreach ($item in $items) {
                     $kind = $item.Current.ControlType.ProgrammaticName
                     if ($kind -notmatch 'ControlType[.](Text|Button|Hyperlink|CheckBox)$') { continue }
                     $label = $item.Current.Name -replace 'https?://\S+', '[URL]' -replace '[\r\n]+', ' '
-                    if ($label) { Write-Host "$kind $($label.Substring(0,[Math]::Min(250,$label.Length)))" }
+                    if ($label) { "$kind $($label.Substring(0,[Math]::Min(250,$label.Length)))" }
                   }
                 }
               }
               $job = Start-Job -ScriptBlock $probe -PSVersion 5.1
               $null = Wait-Job $job -Timeout 15
-              Receive-Job $job -ErrorAction Continue
+              Write-Host "Read-only prompt diagnostic: $($job.State)"
+              Receive-Job $job -ErrorAction Continue | ForEach-Object { Write-Host $_ }
               Remove-Job $job -Force
             }
             if (!$install.WaitForExit(60000)) {
@@ -133,7 +150,7 @@ jobs:
             }
             if ($install.ExitCode) { throw "WinGet install failed: $($install.ExitCode)" }
           } finally {
-            if (!$enabled) {
+            if ($restoreLocal) {
               winget settings --disable LocalManifestFiles
               if ($LASTEXITCODE) { throw 'Cannot restore local manifest setting' }
             }
