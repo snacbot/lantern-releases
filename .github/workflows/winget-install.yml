@@ -51,8 +51,23 @@ jobs:
               winget settings --enable LocalManifestFiles
               if ($LASTEXITCODE) { throw 'Cannot enable local manifests on hosted VM' }
             }
-            winget install --manifest $manifest.FullName --silent --disable-interactivity
-            if ($LASTEXITCODE) { throw "WinGet install failed: $LASTEXITCODE" }
+            $options = @('install','--manifest',$manifest.FullName,'--silent','--disable-interactivity','--verbose-logs')
+            $install = Start-Process winget.exe -ArgumentList $options -PassThru -NoNewWindow
+            if (!$install.WaitForExit(90000)) {
+              # Only inspect this disposable VM's package installation.
+              Write-Host "Lantern executable present: $(Test-Path $exe)"
+              Get-Process -Name '*Lantern*','*.tmp','winget','consent','smartscreen' -ErrorAction SilentlyContinue |
+                Select-Object ProcessName,MainWindowTitle,Responding | Format-Table
+              $logs = Join-Path $env:LOCALAPPDATA 'Packages/Microsoft.DesktopAppInstaller_8wekyb3d8bbwe/LocalState/DiagOutputDir'
+              Get-ChildItem $logs -Filter '*.log' | Sort-Object LastWriteTime -Descending | Select-Object -First 2 |
+                ForEach-Object {
+                  Write-Host $_.Name
+                  Get-Content $_.FullName -Tail 60 | Select-String 'Starting|Running|error|Setup|Elevat|/VERYSILENT|/NoLaunch|Installing|finished' |
+                    ForEach-Object { $_.Line -replace 'https?://\S+', '[URL]' } | Select-Object -Last 10
+                }
+              throw 'WinGet did not finish installation'
+            }
+            if ($install.ExitCode) { throw "WinGet install failed: $($install.ExitCode)" }
           } finally {
             if (!$enabled) {
               winget settings --disable LocalManifestFiles
