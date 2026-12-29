@@ -1,5 +1,14 @@
 name: Verify submitted Lantern WinGet package
-on: workflow_dispatch
+run-name: WinGet ${{ inputs.operation }} verification for Lantern 3.16.1
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Download verifies the installer hash. Install also requires unattended setup.
+        type: choice
+        options: [download, install]
+        required: true
+        default: install
 permissions: {}
 jobs:
   install:
@@ -8,7 +17,9 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 10
     steps:
-      - name: Validate and install the pinned submission
+      - name: Validate the pinned submission and run WinGet ${{ inputs.operation }}
+        env:
+          OPERATION: ${{ inputs.operation }}
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -51,6 +62,18 @@ jobs:
               winget settings --enable LocalManifestFiles
               if ($LASTEXITCODE) { throw 'Cannot enable local manifests on hosted VM' }
             }
+            if ($env:OPERATION -eq 'download') {
+              $out = Join-Path $env:RUNNER_TEMP 'download'
+              winget download --manifest $manifest.FullName --download-directory $out --disable-interactivity
+              if ($LASTEXITCODE) { throw 'WinGet download failed' }
+              $files = @(Get-ChildItem $out -Recurse -File -Filter '*.exe')
+              if ($files.Count -ne 1 -or (Get-FileHash $files[0].FullName).Hash -ne '470a742ca1e6dc341c179e0ca814ca539ffb22cf0fee09b835fa807ff9c0fdae') {
+                throw 'Installer hash mismatch'
+              }
+              Write-Host "WinGet downloaded Lantern $version with the expected SHA-256. No installation requested."
+              return
+            }
+            if ($env:OPERATION -ne 'install') { throw 'Expected download or install' }
             $options = @('install','--manifest',$manifest.FullName,'--silent','--disable-interactivity','--verbose-logs')
             $install = Start-Process winget.exe -ArgumentList $options -PassThru -NoNewWindow
             if (!$install.WaitForExit(90000)) {
