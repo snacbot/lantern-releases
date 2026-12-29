@@ -3,6 +3,30 @@
     <channel>
         <title>Lantern</title>
         <item>
+            <title>0.3.16</title>
+            <pubDate>Tue, 29 Dec 2026 00:46:18 -0600</pubDate>
+            <sparkle:version>21</sparkle:version>
+            <sparkle:shortVersionString>0.3.16</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[# Lantern 0.3.16 for Mac
+
+**Free brightness across computers**
+
+- Adjust one screen, a computer or your entire desk for free. Pair computers individually in Settings → Network. No account required.
+- New users get seven days of Lantern Pro. When the trial ends, manual brightness, basic shortcuts and restore keep working. Update every computer to 0.3.16 or later for free control across your network.
+- Pro includes presets, groups, automation, advanced monitor controls, custom shortcuts, phone control, creation of shared private codes and the Stream Deck plugin. Upgrade in Settings → Account for $4.99 USD once across your Macs and PCs. Existing purchases include Pro.
+
+**Usage analytics**
+
+- Lantern no longer shows a question about sharing usage analytics.
+- Usage analytics are now on by default. To turn them off, open **Settings → About & Updates** and switch off **Share usage analytics**.
+- If you already turned analytics off or answered No, they stay off. If you never answered the question, they turn on with this update.
+
+This Mac release remains a public preview.
+]]></description>
+            <enclosure url="https://github.com/snacbot/lantern-releases/releases/download/mac-v0.3.16/Lantern-0.3.16.dmg" length="6745185" type="application/octet-stream" sparkle:edSignature="yNJ/7cfNDADBtQcHav/Tl8AmsVl2tKBmVAkMmqby+7wh3Rv9GxzP5Ta1NYA7id7VpTMOkDqLDwTG64Jl8ju8Cg=="/>
+        </item>
+        <item>
             <title>0.3.15</title>
             <pubDate>Sat, 26 Dec 2026 00:37:00 -0600</pubDate>
             <sparkle:version>20</sparkle:version>
