@@ -8,7 +8,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tasks: [defaults, none]
+        tasks: [defaults, explicit, none]
     timeout-minutes: 10
     steps:
       - name: Verify release hashes, per-user install and five isolated launches
@@ -44,6 +44,7 @@ jobs:
           $log = Join-Path $env:RUNNER_TEMP 'LanternSetup.log'
           $options = @('/SP-', '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', ('/LOG="' + $log + '"'), '/NoLaunch=1')
           if ($env:SETUP_TASKS -eq 'none') { $options += '/TASKS=""' }
+          if ($env:SETUP_TASKS -eq 'explicit') { $options += '/TASKS="lancontrol,startatlogin"' }
           Write-Host "Setup arguments: $options"
           $setup = Start-Process .\setup.exe -PassThru -ArgumentList $options
           if (!$setup.WaitForExit(90000)) {
@@ -59,11 +60,12 @@ jobs:
           if ((Get-ItemProperty -LiteralPath $key).DisplayVersion -ne $version) { throw 'Wrong DisplayVersion' }
           if (Get-Process lantern -ErrorAction SilentlyContinue) { throw '/NoLaunch was ignored' }
           $prefs = Get-ItemProperty 'HKCU:\Software\Lantern'
-          $expected = [int]($env:SETUP_TASKS -eq 'defaults')
+          Write-Host "Setup exited without launching Lantern. LAN=$($prefs.LANControl) startup=$($prefs.StartAtLogin) phone=$($prefs.WebPanel)"
+          $expected = [int]($env:SETUP_TASKS -ne 'none')
           if ($prefs.LANControl -ne $expected -or $prefs.StartAtLogin -ne $expected -or $prefs.WebPanel -ne 0) {
+            Get-Content $log | Select-String 'Selected tasks|De-selected tasks|administrator approval' | ForEach-Object { $_.Line }
             throw 'Unexpected initial setup choices'
           }
-          Write-Host "Setup exited without launching Lantern. LAN=$($prefs.LANControl) startup=$($prefs.StartAtLogin) phone=$($prefs.WebPanel)"
           foreach ($i in 1..5) {
             $app = Start-Process $exe -PassThru -Wait -ArgumentList "--config-dir profile-$i --fake-displays 2 --state-file state-$i.json --exit-after 4"
             if ($app.ExitCode -ne 0) { throw "Launch $i failed $($app.ExitCode)" }
