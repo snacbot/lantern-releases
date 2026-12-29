@@ -9,6 +9,12 @@ on:
         options: [download, install]
         required: true
         default: install
+      client:
+        description: Minimum Microsoft WinGet version on the disposable runner
+        type: choice
+        options: ['1.30.320', '1.12.470']
+        required: true
+        default: '1.30.320'
 permissions: {}
 jobs:
   install:
@@ -19,6 +25,7 @@ jobs:
     steps:
       - name: Validate the pinned submission and run WinGet ${{ inputs.operation }}
         env:
+          CLIENT: ${{ inputs.client }}
           OPERATION: ${{ inputs.operation }}
         shell: pwsh
         run: |
@@ -41,16 +48,23 @@ jobs:
           $exe = Join-Path $env:LOCALAPPDATA 'Programs/Lantern/lantern.exe'
           if (Test-Path $exe) { throw 'Expected a clean installation' }
           # Some Server 2025 images ship WinGet 1.11, older than the 1.12 schema.
+          if ($env:CLIENT -eq '1.30.320') {
+            $appHash = 'b2e5161a4e767b18965712a709ddb1b9c01e277a315deb0e125637fa2e627a3c'
+            $depsHash = '30201a7a84d2204ec2f22729794f86f726cde5c6f33437d1e54a2bc113b500a0'
+          } elseif ($env:CLIENT -eq '1.12.470') {
+            $appHash = 'c9c7873aeaddda78bda3590725fbcad532ebe3789b93f0da62885a05e5c436fe'
+            $depsHash = '02ba160630f625a864fac10f0b59bcaf5b3389ced3bea7a0a5716222df5e3da0'
+          } else { throw 'Unknown client' }
           $client = Get-Command winget.exe -ErrorAction SilentlyContinue
-          if (!$client -or [version]((winget --version).TrimStart('v')) -lt [version]'1.12.0') {
-            $ms = 'https://github.com/microsoft/winget-cli/releases/download/v1.12.470'
+          if (!$client -or [version]((winget --version).TrimStart('v')) -lt [version]$env:CLIENT) {
+            $ms = "https://github.com/microsoft/winget-cli/releases/download/v$env:CLIENT"
             Invoke-WebRequest "$ms/Microsoft.DesktopAppInstaller_8wekyb3d8bbwe.msixbundle" -OutFile client.msixbundle
             Invoke-WebRequest "$ms/DesktopAppInstaller_Dependencies.zip" -OutFile deps.zip
-            if ((Get-FileHash client.msixbundle).Hash -ne 'c9c7873aeaddda78bda3590725fbcad532ebe3789b93f0da62885a05e5c436fe') { throw 'Client hash mismatch' }
-            if ((Get-FileHash deps.zip).Hash -ne '02ba160630f625a864fac10f0b59bcaf5b3389ced3bea7a0a5716222df5e3da0') { throw 'Dependency hash mismatch' }
+            if ((Get-FileHash client.msixbundle).Hash -ne $appHash) { throw 'Client hash mismatch' }
+            if ((Get-FileHash deps.zip).Hash -ne $depsHash) { throw 'Dependency hash mismatch' }
             Expand-Archive deps.zip -DestinationPath deps
             powershell.exe -NoProfile -Command 'Add-AppxPackage -Path .\client.msixbundle -DependencyPath (Get-ChildItem .\deps\x64\*.appx).FullName -ErrorAction Stop'
-            if ($LASTEXITCODE) { throw 'Cannot prepare WinGet 1.12 on the hosted VM' }
+            if ($LASTEXITCODE) { throw 'Cannot prepare WinGet on the hosted VM' }
           }
           winget --version
           winget validate --manifest $manifest.FullName --disable-interactivity
@@ -74,9 +88,36 @@ jobs:
               return
             }
             if ($env:OPERATION -ne 'install') { throw 'Expected download or install' }
-            $options = @('install','--manifest',$manifest.FullName,'--silent','--disable-interactivity','--verbose-logs')
+            $setupLog = Join-Path $env:RUNNER_TEMP 'LanternSetup.log'
+            $options = @('install','--manifest',$manifest.FullName,'--silent','--disable-interactivity','--verbose-logs','--log',$setupLog)
             $install = Start-Process winget.exe -ArgumentList $options -PassThru -NoNewWindow
-            if (!$install.WaitForExit(90000)) {
+            if (!$install.WaitForExit(30000)) {
+              # Read dialog text on this isolated VM. Do not invoke any buttons.
+              Write-Host "Setup log created: $(Test-Path $setupLog)"
+              $probe = {
+                Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+                $root = [Windows.Automation.AutomationElement]::RootElement
+                $all = [Windows.Automation.Condition]::TrueCondition
+                $windows = $root.FindAll([Windows.Automation.TreeScope]::Children, $all)
+                foreach ($window in $windows) {
+                  $owner = Get-Process -Id $window.Current.ProcessId -ErrorAction SilentlyContinue
+                  if ($owner.ProcessName -notmatch '^(winget|smartscreen|consent|Lantern.*)$') { continue }
+                  Write-Host "Dialog owner: $($owner.ProcessName), class: $($window.Current.ClassName)"
+                  $items = $window.FindAll([Windows.Automation.TreeScope]::Descendants, $all)
+                  foreach ($item in $items) {
+                    $kind = $item.Current.ControlType.ProgrammaticName
+                    if ($kind -notmatch 'ControlType[.](Text|Button|Hyperlink|CheckBox)$') { continue }
+                    $label = $item.Current.Name -replace 'https?://\S+', '[URL]' -replace '[\r\n]+', ' '
+                    if ($label) { Write-Host "$kind $($label.Substring(0,[Math]::Min(250,$label.Length)))" }
+                  }
+                }
+              }
+              $job = Start-Job -ScriptBlock $probe -PSVersion 5.1
+              $null = Wait-Job $job -Timeout 15
+              Receive-Job $job -ErrorAction Continue
+              Remove-Job $job -Force
+            }
+            if (!$install.WaitForExit(60000)) {
               # Only inspect this disposable VM's package installation.
               Write-Host "Lantern executable present: $(Test-Path $exe)"
               Get-Process -Name '*Lantern*','*.tmp','winget','consent','smartscreen' -ErrorAction SilentlyContinue |
