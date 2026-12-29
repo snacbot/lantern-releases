@@ -29,9 +29,17 @@ jobs:
           }
           $exe = Join-Path $env:LOCALAPPDATA 'Programs/Lantern/lantern.exe'
           if (Test-Path $exe) { throw 'Expected a clean installation' }
-          if (!(Get-Command winget.exe -ErrorAction SilentlyContinue)) {
-            powershell.exe -NoProfile -Command 'Add-AppxPackage -RegisterByFamilyName -MainPackage Microsoft.DesktopAppInstaller_8wekyb3d8bbwe -ErrorAction Stop'
-            if ($LASTEXITCODE) { throw 'Cannot register Windows App Installer' }
+          # Some Server 2025 images ship WinGet 1.11, older than the 1.12 schema.
+          $client = Get-Command winget.exe -ErrorAction SilentlyContinue
+          if (!$client -or [version]((winget --version).TrimStart('v')) -lt [version]'1.12.0') {
+            $ms = 'https://github.com/microsoft/winget-cli/releases/download/v1.12.470'
+            Invoke-WebRequest "$ms/Microsoft.DesktopAppInstaller_8wekyb3d8bbwe.msixbundle" -OutFile client.msixbundle
+            Invoke-WebRequest "$ms/DesktopAppInstaller_Dependencies.zip" -OutFile deps.zip
+            if ((Get-FileHash client.msixbundle).Hash -ne 'c9c7873aeaddda78bda3590725fbcad532ebe3789b93f0da62885a05e5c436fe') { throw 'Client hash mismatch' }
+            if ((Get-FileHash deps.zip).Hash -ne '02ba160630f625a864fac10f0b59bcaf5b3389ced3bea7a0a5716222df5e3da0') { throw 'Dependency hash mismatch' }
+            Expand-Archive deps.zip -DestinationPath deps
+            powershell.exe -NoProfile -Command 'Add-AppxPackage -Path .\client.msixbundle -DependencyPath (Get-ChildItem .\deps\x64\*.appx).FullName -ErrorAction Stop'
+            if ($LASTEXITCODE) { throw 'Cannot prepare WinGet 1.12 on the hosted VM' }
           }
           winget --version
           winget validate --manifest $manifest.FullName --disable-interactivity
