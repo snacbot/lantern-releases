@@ -99,9 +99,26 @@ jobs:
               $setupLog = Join-Path $logs.FullName 'setup.log'
               $options = @('/SP-', '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', ('/LOG="' + $setupLog + '"'), '/NoLaunch=1')
               $credential = [PSCredential]::new("$env:COMPUTERNAME\$name", $secret)
-              $proc = Start-Process $copy -WorkingDirectory $folder.FullName -Credential $credential -LoadUserProfile -PassThru -ArgumentList $options
+              # Never pass runneradmin's private TEMP or profile to a different account.
+              $launch = @{
+                FilePath = $copy
+                WorkingDirectory = $folder.FullName
+                Credential = $credential
+                LoadUserProfile = $true
+                UseNewEnvironment = $true
+                Environment = @{ TEMP = $logs.FullName; TMP = $logs.FullName }
+                PassThru = $true
+                ArgumentList = $options
+              }
+              $proc = Start-Process @launch
               if (!$proc.WaitForExit(90000)) { throw 'Standard-user setup did not exit unattended' }
-              if ($proc.ExitCode -ne 0) { throw "Standard-user setup failed with $($proc.ExitCode)" }
+              if ($proc.ExitCode -ne 0) {
+                Write-Host "Standard-user setup log created: $(Test-Path $setupLog)"
+                if (Test-Path $setupLog) {
+                  Select-String -Path $setupLog -Pattern 'error|failed|denied|exception' | ForEach-Object { $_.Line }
+                }
+                throw "Standard-user setup failed with $($proc.ExitCode)"
+              }
               if (!(Select-String -Path $setupLog -SimpleMatch 'Silent per-user setup left firewall rules unchanged') -or
                   (Select-String -Path $setupLog -SimpleMatch 'Requesting administrator approval')) {
                 throw 'Expected silent setup to keep firewall rules untouched without elevation'
