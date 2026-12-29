@@ -88,7 +88,22 @@ Both shortcuts restore local screens to 100%. Current Windows and Mac releases a
 
 Current releases download and verify signed updates, preserve settings and restart Lantern to apply them. Windows and Mac receive their own platform updates.
 
-If your Windows copy lives in Program Files, run the latest setup once to move to the current user-writable location. Setup needs administrator approval for firewall and protected-file maintenance; ordinary startup and subsequent automatic updates do not. Older updaters may request approval during that transition. Protected Mac installation folders may require system authorization.
+**Does a computer still show a lock after its trial?** Open **Settings → About & Updates** on that computer and restart Lantern to finish any pending update. Older versions can keep enforcing the previous trial limit until they restart. Manual brightness control is free on the current version.
+
+If Lantern lives in Program Files, run the latest Windows setup interactively once and approve the move to your user folder. Ordinary startup and subsequent automatic updates need no administrator approval. Protected Mac installation folders may require system authorization.
+
+</details>
+
+<details>
+<summary><strong>Unattended Windows setup</strong></summary>
+
+Download [Lantern-setup.exe](https://github.com/snacbot/lantern-releases/releases/latest/download/Lantern-setup.exe) and compare its SHA-256 with the corresponding entry in `DOWNLOAD-SHA256SUMS.txt` on the [Windows release](https://github.com/snacbot/lantern-releases/releases/latest). In PowerShell, from the download folder, run the following command to install for the current user and leave Lantern closed.
+
+```powershell
+Start-Process .\Lantern-setup.exe -Wait -PassThru -ArgumentList '/SP-', '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/NoLaunch=1'
+```
+
+Windows may still ask about the unsigned installer. Setup preserves the existing startup choice. Without administrator rights, silent setup leaves firewall rules unchanged. Open Lantern from Start and allow network access on your trusted network if Windows asks. Follow the [WinGet submission](https://github.com/microsoft/winget-pkgs/pull/457055) for catalog availability.
 
 </details>
 

@@ -1,5 +1,5 @@
 name: Verify submitted Lantern WinGet package
-run-name: WinGet ${{ inputs.operation }} verification for Lantern 3.16.1
+run-name: WinGet ${{ inputs.operation }} verification for Lantern 3.16.2 on ${{ inputs.desktop && 'Windows 11 ARM64' || 'Server 2025 x64' }}
 on:
   workflow_dispatch:
     inputs:
@@ -9,6 +9,10 @@ on:
         options: [download, install, catalog]
         required: true
         default: install
+      desktop:
+        description: Check the x64 package under Windows 11 ARM64 emulation instead of Server 2025 x64
+        type: boolean
+        default: false
       client:
         description: Minimum Microsoft WinGet version on the disposable runner
         type: choice
@@ -20,7 +24,7 @@ jobs:
   install:
     if: github.ref == 'refs/heads/main'
     # Use a fresh hosted VM only. Never change WinGet policy on the desktop builder.
-    runs-on: windows-2025
+    runs-on: ${{ inputs.desktop && 'windows-11-arm' || 'windows-2025' }}
     timeout-minutes: 10
     steps:
       - name: Validate the pinned submission and run WinGet ${{ inputs.operation }}
@@ -31,8 +35,8 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Expected a disposable runner' }
-          $version = '3.16.1'
-          $expectedSetup = '470a742ca1e6dc341c179e0ca814ca539ffb22cf0fee09b835fa807ff9c0fdae'
+          $version = '3.16.2'
+          $expectedSetup = '589c4df768864c0a57671dd9a6ea6e4340fe16ccb4d52fdd1fc3e83aff75ceb1'
           $exe = Join-Path $env:LOCALAPPDATA 'Programs/Lantern/lantern.exe'
           if (Test-Path $exe) { throw 'Expected a clean installation' }
           # Some Server 2025 images ship WinGet 1.11, older than the 1.12 schema.
@@ -43,6 +47,12 @@ jobs:
             $appHash = 'c9c7873aeaddda78bda3590725fbcad532ebe3789b93f0da62885a05e5c436fe'
             $depsHash = '02ba160630f625a864fac10f0b59bcaf5b3389ced3bea7a0a5716222df5e3da0'
           } else { throw 'Unknown client' }
+          Write-Host "Testing on $env:ImageOS $env:ImageVersion ($env:RUNNER_ARCH)"
+          $env:WINGET_DEPENDENCIES = switch ($env:RUNNER_ARCH) {
+            'ARM64' { 'arm64' }
+            'X64' { 'x64' }
+            default { throw 'Unexpected hosted architecture' }
+          }
           $client = Get-Command winget.exe -ErrorAction SilentlyContinue
           if (!$client -or [version]((winget --version).TrimStart('v')) -lt [version]$env:CLIENT) {
             $ms = "https://github.com/microsoft/winget-cli/releases/download/v$env:CLIENT"
@@ -51,7 +61,7 @@ jobs:
             if ((Get-FileHash client.msixbundle).Hash -ne $appHash) { throw 'Client hash mismatch' }
             if ((Get-FileHash deps.zip).Hash -ne $depsHash) { throw 'Dependency hash mismatch' }
             Expand-Archive deps.zip -DestinationPath deps
-            powershell.exe -NoProfile -Command 'Add-AppxPackage -Path .\client.msixbundle -DependencyPath (Get-ChildItem .\deps\x64\*.appx).FullName -ErrorAction Stop'
+            powershell.exe -NoProfile -Command 'Add-AppxPackage -Path .\client.msixbundle -DependencyPath (Get-ChildItem .\deps\$env:WINGET_DEPENDENCIES\*.appx).FullName -ErrorAction Stop'
             if ($LASTEXITCODE) { throw 'Cannot prepare WinGet on the hosted VM' }
           }
           winget --version
@@ -66,11 +76,11 @@ jobs:
               if (($details -join ' ') -notmatch $expectedSetup) { throw 'Unexpected catalog installer hash' }
               Write-Host "Catalog lists Lantern $version with the expected SHA-256."
             } elseif ($env:OPERATION -in 'install','download') {
-              $commit = 'cfb246eb043b3f0da58412ad6961437626524e79'
+              $commit = '7c852aaac8695af5aa976499119f1c8ea3e54083'
               $hashes = @{
-                'KhaosStudios.Lantern.installer.yaml' = 'bb3151ab208bcac38bd26169df708b0888a5d8f43a7ef5849ce895d713d315a2'
-                'KhaosStudios.Lantern.locale.en-US.yaml' = 'be904490f4ff923fdfcd7a305bf6e4eb8f397c3a7387c324d40ded505f11ee03'
-                'KhaosStudios.Lantern.yaml' = 'e41a498bc1e522b496d4a5fc19c368cc43b5edc1a68ac7f65799756edf6ecca4'
+                'KhaosStudios.Lantern.installer.yaml' = '702114dad4b0f6b9cebc1883cca5e37f3f3c2cba60a144a6aec306b90d0464ef'
+                'KhaosStudios.Lantern.locale.en-US.yaml' = 'b48e737a693089289aa417ad9d1206219d9f54eeb3839ee0557a6c07059d54ae'
+                'KhaosStudios.Lantern.yaml' = '3ee4d37500aa13a04345f8039f3d246bf10cfcff62e63155cee21a986c63d611'
               }
               $base = "https://raw.githubusercontent.com/snacbot/winget-pkgs/$commit/manifests/k/KhaosStudios/Lantern/$version"
               $manifest = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'lantern-manifest')
@@ -173,6 +183,7 @@ jobs:
             if (!$install.WaitForExit(180000)) {
               # Only inspect this disposable VM's package installation.
               Write-Host "Lantern executable present: $(Test-Path $exe)"
+              Write-Host "Setup log present at timeout: $(Test-Path $setupLog)"
               Get-Process -Name '*Lantern*','*.tmp','winget','consent','smartscreen' -ErrorAction SilentlyContinue |
                 Select-Object ProcessName,MainWindowTitle,Responding | Format-Table
               $logs = Join-Path $env:LOCALAPPDATA 'Packages/Microsoft.DesktopAppInstaller_8wekyb3d8bbwe/LocalState/DiagOutputDir'
@@ -208,17 +219,24 @@ jobs:
                 $data = ([xml]$_.ToXml()).Event.EventData.Data
                 $isSetup = [bool]($data.'#text' -match 'Lantern-[0-9.]+-setup[.]exe')
                 $fields = foreach ($entry in $data) {
-                  if ($entry.Name -match '^[a-zA-Z]*(Decision|Reputation|Verdict|Warning|Action|Result|Status|Prompt|Response|Dialog|Error|CallingProcessId)[a-zA-Z]*$' -and $entry.'#text' -match '^[a-zA-Z0-9 _-]{1,60}$') {
+                  if ($entry.Name -match '^[a-zA-Z]*(Decision|Reputation|Verdict|Warning|Enforcement|Experience|Action|Result|Status|Prompt|Response|Dialog|Error|CallingProcessId)[a-zA-Z]*$' -and $entry.'#text' -match '^[a-zA-Z0-9 _-]{1,60}$') {
                     "$($entry.Name)=$($entry.'#text')"
                   }
                 }
                 Write-Host "SmartScreen event $($_.Id) LanternSetup=$isSetup $fields"
+                if ($isSetup) {
+                  # Report schema names only, never the file path or raw event payload.
+                  $names = @($data | Where-Object { $_.Name -match '^[A-Za-z0-9_]{1,60}$' } | ForEach-Object { $_.Name })
+                  Write-Host "SmartScreen task=$($_.TaskDisplayName) opcode=$($_.OpcodeDisplayName) field names: $names"
+                }
               }
               Remove-Item -LiteralPath $traceFile -ErrorAction SilentlyContinue
             }
           }
-          if ((Get-FileHash $exe).Hash -ne 'a7ef6294df153cd12ff8c5252d1382a1383c725ddf72c97c22d405e8c33ec4d5') { throw 'Installed executable hash mismatch' }
+          if ((Get-FileHash $exe).Hash -ne '3385b69b29ad8c5bc99df7d7eb41c45db1a7e4955d1e114b3ab188315999bbff') { throw 'Installed executable hash mismatch' }
           $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{8C1B2E4A-5F3D-4E7A-9B61-3A2D7C9E0F14}_is1'
           if ((Get-ItemProperty -LiteralPath $key).DisplayVersion -ne $version) { throw 'Wrong DisplayVersion' }
           if (Get-Process lantern -ErrorAction SilentlyContinue) { throw '/NoLaunch was ignored' }
+          $prefs = Get-ItemProperty 'HKCU:\Software\Lantern'
+          if ($prefs.LANControl -ne 1 -or $prefs.WebPanel -ne 0) { throw 'Unexpected network preferences' }
           Write-Host "WinGet installed Lantern $version and verified its executable, registration and launch suppression"
