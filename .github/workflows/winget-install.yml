@@ -1,0 +1,58 @@
+name: Verify submitted Lantern WinGet package
+on: workflow_dispatch
+permissions: {}
+jobs:
+  install:
+    if: github.ref == 'refs/heads/main'
+    # Use a fresh hosted VM only. Never change WinGet policy on the desktop builder.
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - name: Validate and install the pinned submission
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Expected a disposable runner' }
+          $version = '3.16.1'
+          $commit = 'cfb246eb043b3f0da58412ad6961437626524e79'
+          $hashes = @{
+            'KhaosStudios.Lantern.installer.yaml' = 'bb3151ab208bcac38bd26169df708b0888a5d8f43a7ef5849ce895d713d315a2'
+            'KhaosStudios.Lantern.locale.en-US.yaml' = 'be904490f4ff923fdfcd7a305bf6e4eb8f397c3a7387c324d40ded505f11ee03'
+            'KhaosStudios.Lantern.yaml' = 'e41a498bc1e522b496d4a5fc19c368cc43b5edc1a68ac7f65799756edf6ecca4'
+          }
+          $base = "https://raw.githubusercontent.com/snacbot/winget-pkgs/$commit/manifests/k/KhaosStudios/Lantern/$version"
+          $manifest = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'lantern-manifest')
+          foreach ($name in $hashes.Keys) {
+            $file = Join-Path $manifest.FullName $name
+            Invoke-WebRequest "$base/$name" -OutFile $file
+            if ((Get-FileHash $file).Hash -ne $hashes[$name]) { throw "Unexpected manifest $name" }
+          }
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs/Lantern/lantern.exe'
+          if (Test-Path $exe) { throw 'Expected a clean installation' }
+          if (!(Get-Command winget.exe -ErrorAction SilentlyContinue)) {
+            powershell.exe -NoProfile -Command 'Add-AppxPackage -RegisterByFamilyName -MainPackage Microsoft.DesktopAppInstaller_8wekyb3d8bbwe -ErrorAction Stop'
+            if ($LASTEXITCODE) { throw 'Cannot register Windows App Installer' }
+          }
+          winget --version
+          winget validate --manifest $manifest.FullName --disable-interactivity
+          if ($LASTEXITCODE) { throw 'Validation failed' }
+          $enabled = (winget settings export | ConvertFrom-Json).adminSettings.LocalManifestFiles
+          if ($LASTEXITCODE -or $enabled -isnot [bool]) { throw 'Cannot read local manifest setting' }
+          try {
+            if (!$enabled) {
+              winget settings --enable LocalManifestFiles
+              if ($LASTEXITCODE) { throw 'Cannot enable local manifests on hosted VM' }
+            }
+            winget install --manifest $manifest.FullName --silent --source winget --disable-interactivity
+            if ($LASTEXITCODE) { throw "WinGet install failed: $LASTEXITCODE" }
+          } finally {
+            if (!$enabled) {
+              winget settings --disable LocalManifestFiles
+              if ($LASTEXITCODE) { throw 'Cannot restore local manifest setting' }
+            }
+          }
+          if ((Get-FileHash $exe).Hash -ne 'a7ef6294df153cd12ff8c5252d1382a1383c725ddf72c97c22d405e8c33ec4d5') { throw 'Installed executable hash mismatch' }
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{8C1B2E4A-5F3D-4E7A-9B61-3A2D7C9E0F14}_is1'
+          if ((Get-ItemProperty -LiteralPath $key).DisplayVersion -ne $version) { throw 'Wrong DisplayVersion' }
+          if (Get-Process lantern -ErrorAction SilentlyContinue) { throw '/NoLaunch was ignored' }
+          Write-Host "WinGet installed Lantern $version and verified its executable, registration and launch suppression"
