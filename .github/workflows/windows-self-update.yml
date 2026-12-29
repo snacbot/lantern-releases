@@ -1,0 +1,74 @@
+name: Verify automatic Windows update
+on: workflow_dispatch
+permissions: {}
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - name: Install the previous release and check its automatic upgrade on an idle desktop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or !$IsWindows) { throw 'Expected a disposable Windows VM' }
+          $old = '3.16.1'
+          $new = '3.16.2'
+          $setupHash = '470A742CA1E6DC341C179E0CA814CA539FFB22CF0FEE09B835FA807FF9C0FDAE'
+          $oldHash = 'A7EF6294DF153CD12FF8C5252D1382A1383C725DDF72C97C22D405E8C33EC4D5'
+          $newHash = '3385B69B29AD8C5BC99DF7D7EB41C45DB1A7E4955D1E114B3AB188315999BBFF'
+          $repo = 'snacbot/lantern-releases'
+          $release = Invoke-RestMethod "https://api.github.com/repos/$repo/releases/latest"
+          $payload = @($release.assets | Where-Object name -eq "Lantern-$new-windows-x64.exe")
+          if ($release.tag_name -ne "v$new" -or $release.prerelease -or $release.draft -or
+              $payload.Count -ne 1 -or $payload[0].digest -ne "sha256:$newHash") { throw 'Check the current release pins' }
+          $folder = Join-Path $env:LOCALAPPDATA 'Programs/Lantern'
+          $exe = Join-Path $folder 'lantern.exe'
+          $backup = Join-Path $folder 'lantern-update-backup.exe'
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{8C1B2E4A-5F3D-4E7A-9B61-3A2D7C9E0F14}_is1'
+          if ((Test-Path $folder) -or (Test-Path "$env:LOCALAPPDATA/LightSync") -or (Test-Path -LiteralPath $key) -or
+              (Get-Process lantern -ErrorAction SilentlyContinue)) { throw 'Expected an empty desktop' }
+          Invoke-WebRequest "https://github.com/$repo/releases/download/v$old/Lantern-$old-setup.exe" -OutFile previous.exe
+          if ((Get-FileHash previous.exe).Hash -ne $setupHash) { throw 'Unexpected previous installer' }
+          $setup = Start-Process .\previous.exe -ArgumentList '/SP- /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /NoLaunch=1 /TASKS=""' -PassThru
+          if (!$setup.WaitForExit(90000) -or $setup.ExitCode -ne 0) { throw 'Previous setup failed' }
+          if ((Get-FileHash $exe).Hash -ne $oldHash -or (Get-ItemProperty -LiteralPath $key).DisplayVersion -ne $old -or
+              (Test-Path $backup) -or (Get-Process lantern -ErrorAction SilentlyContinue)) { throw 'Unexpected baseline' }
+
+          # A new, signed-out profile with the guide finished. No test flags, account, LAN or analytics.
+          $settings = Join-Path $folder 'settings.json'
+          if (Test-Path $settings) { throw 'Expected no profile' }
+          $identity = [guid]::NewGuid().ToString()
+          @{
+            schema_version = 1; node_id = $identity; node_name = 'Update QA'; first_run_done = $true
+            analytics_enabled = $false; analytics_answered = $true; start_at_login = $false
+            automatic_connections = $false; lan_control_enabled = $false; web_panel_enabled = $false
+          } | ConvertTo-Json | Set-Content $settings -Encoding utf8NoBOM
+          $initial = Start-Process $exe -PassThru
+          Write-Host "Launched installed Lantern $old. Waiting for its own update check and idle restart."
+          $staged = $false
+          $deadline = [DateTime]::UtcNow.AddMinutes(8)
+          do {
+            Start-Sleep -Seconds 3
+            if (!$staged) {
+              $file = Get-Item "$folder/updates/*/Lantern-$new-windows-x64.exe" -ErrorAction SilentlyContinue
+              if ($file -and (Get-FileHash -LiteralPath $file.FullName).Hash -eq $newHash) {
+                Write-Host "Installed client downloaded the matching $new executable"
+                $staged = $true
+              }
+            }
+            $registered = (Get-ItemProperty -LiteralPath $key).DisplayVersion
+            if ($registered -eq $new) { break }
+          } while ([DateTime]::UtcNow -lt $deadline)
+          if ($registered -ne $new) {
+            Write-Host "Registered version=$registered, staged=$staged, check recorded=$(Test-Path "$folder/last-update-check.json"), previous process exited=$($initial.HasExited)"
+            throw 'The app did not complete automatic replacement'
+          }
+          Start-Sleep -Seconds 5
+          $owners = @(Get-Process lantern -ErrorAction SilentlyContinue | Where-Object Path -eq $exe)
+          if (!$initial.HasExited -or $owners.Count -ne 1 -or $owners[0].Id -eq $initial.Id) { throw 'Missing restarted owner' }
+          if ((Get-FileHash $exe).Hash -ne $newHash -or (Get-FileHash $backup).Hash -ne $oldHash) { throw 'Unexpected app or backup hash' }
+          $saved = Get-Content -LiteralPath $settings -Raw | ConvertFrom-Json
+          if ($saved.node_id -ne $identity -or $saved.analytics_enabled -ne $false -or $saved.start_at_login -ne $false -or
+              $saved.lan_control_enabled -ne $false -or $saved.web_panel_enabled -ne $false) { throw 'Changed profile' }
+          Write-Host "Automatic update from $old to $new passed. Verified relaunch, executable, backup, registration and preferences."
