@@ -65,8 +65,12 @@ jobs:
             throw 'The app did not complete automatic replacement'
           }
           Start-Sleep -Seconds 5
-          $owners = @(Get-Process lantern -ErrorAction SilentlyContinue | Where-Object Path -eq $exe)
-          if (!$initial.HasExited -or $owners.Count -ne 1 -or $owners[0].Id -eq $initial.Id) { throw 'Missing restarted owner' }
+          # The monitor helper runs the same executable with a command-line flag.
+          $processes = @(Get-CimInstance Win32_Process -Filter "Name='lantern.exe'" | Where-Object ExecutablePath -eq $exe)
+          $owners = @($processes | Where-Object { $_.CommandLine -and $_.CommandLine -notmatch '\s--hardware-helper\b' })
+          Write-Host "Old process exited=$($initial.HasExited), running desktop owners=$($owners.Count), helpers=$($processes.Count - $owners.Count)"
+          if (!$initial.HasExited -or $owners.Count -ne 1 -or $owners[0].ProcessId -eq $initial.Id) { throw 'Missing restarted owner' }
+          if ((Get-Process -Id $owners[0].ProcessId).Path -ne $exe) { throw 'New process is not running the installed copy' }
           if ((Get-FileHash $exe).Hash -ne $newHash -or (Get-FileHash $backup).Hash -ne $oldHash) { throw 'Unexpected app or backup hash' }
           $saved = Get-Content -LiteralPath $settings -Raw | ConvertFrom-Json
           if ($saved.node_id -ne $identity -or $saved.analytics_enabled -ne $false -or $saved.start_at_login -ne $false -or
