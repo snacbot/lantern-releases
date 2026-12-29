@@ -51,7 +51,7 @@ jobs:
               winget settings --enable LocalManifestFiles
               if ($LASTEXITCODE) { throw 'Cannot enable local manifests on hosted VM' }
             }
-            winget install --manifest $manifest.FullName --silent --source winget --disable-interactivity
+            winget install --manifest $manifest.FullName --silent --disable-interactivity
             if ($LASTEXITCODE) { throw "WinGet install failed: $LASTEXITCODE" }
           } finally {
             if (!$enabled) {
