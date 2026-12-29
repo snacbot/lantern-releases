@@ -5,12 +5,19 @@ jobs:
   launch:
     if: github.ref == 'refs/heads/main'
     runs-on: windows-2025
+    strategy:
+      fail-fast: false
+      matrix:
+        tasks: [defaults, none]
     timeout-minutes: 10
     steps:
       - name: Verify release hashes, per-user install and five isolated launches
+        env:
+          SETUP_TASKS: ${{ matrix.tasks }}
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Expected a disposable runner' }
           $version = '3.16.1'
           $installerHash = '470A742CA1E6DC341C179E0CA814CA539FFB22CF0FEE09B835FA807FF9C0FDAE'
           $appHash = 'A7EF6294DF153CD12FF8C5252D1382A1383C725DDF72C97C22D405E8C33EC4D5'
@@ -33,13 +40,30 @@ jobs:
           $check = Start-Process .\previous.exe -PassThru -Wait -ArgumentList '--verify-update-package','update'
           if ($check.ExitCode -ne 0) { throw "Previous client rejected update: $($check.ExitCode)" }
           Write-Host "Lantern 0.3.16 verified the published $version update signature and payload"
-          $setup = Start-Process .\setup.exe -Wait -PassThru -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/NoLaunch=1','/TASKS=""'
+          # Exercise the same Inno arguments as WinGet, independently of the package manager.
+          $log = Join-Path $env:RUNNER_TEMP 'LanternSetup.log'
+          $options = @('/SP-', '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', ('/LOG="' + $log + '"'), '/NoLaunch=1')
+          if ($env:SETUP_TASKS -eq 'none') { $options += '/TASKS=""' }
+          Write-Host "Setup arguments: $options"
+          $setup = Start-Process .\setup.exe -PassThru -ArgumentList $options
+          if (!$setup.WaitForExit(90000)) {
+            Write-Host "Setup log created: $(Test-Path $log)"
+            if (Test-Path $log) { Get-Content $log -Tail 10 }
+            throw 'Setup did not exit unattended'
+          }
+          if (!(Test-Path $log)) { throw 'No setup log' }
           if ($setup.ExitCode -ne 0) { throw "Setup failed $($setup.ExitCode)" }
           if ((Get-FileHash $exe).Hash -ne $appHash) { throw 'Installed executable hash mismatch' }
           Write-Host "Verified setup $installerHash and installed app $appHash"
           $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{8C1B2E4A-5F3D-4E7A-9B61-3A2D7C9E0F14}_is1'
           if ((Get-ItemProperty -LiteralPath $key).DisplayVersion -ne $version) { throw 'Wrong DisplayVersion' }
           if (Get-Process lantern -ErrorAction SilentlyContinue) { throw '/NoLaunch was ignored' }
+          $prefs = Get-ItemProperty 'HKCU:\Software\Lantern'
+          $expected = [int]($env:SETUP_TASKS -eq 'defaults')
+          if ($prefs.LANControl -ne $expected -or $prefs.StartAtLogin -ne $expected -or $prefs.WebPanel -ne 0) {
+            throw 'Unexpected initial setup choices'
+          }
+          Write-Host "Setup exited without launching Lantern. LAN=$($prefs.LANControl) startup=$($prefs.StartAtLogin) phone=$($prefs.WebPanel)"
           foreach ($i in 1..5) {
             $app = Start-Process $exe -PassThru -Wait -ArgumentList "--config-dir profile-$i --fake-displays 2 --state-file state-$i.json --exit-after 4"
             if ($app.ExitCode -ne 0) { throw "Launch $i failed $($app.ExitCode)" }
