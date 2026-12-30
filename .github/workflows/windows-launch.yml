@@ -18,9 +18,9 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Expected a disposable runner' }
-          $version = '3.16.2'
-          $installerHash = '589C4DF768864C0A57671DD9A6EA6E4340FE16CCB4D52FDD1FC3E83AFF75CEB1'
-          $appHash = '3385B69B29AD8C5BC99DF7D7EB41C45DB1A7E4955D1E114B3AB188315999BBFF'
+          $version = '3.16.3'
+          $installerHash = 'E43E6C0D9B026A3BD9308AE5C7D7F2BAE27269B9C68CDA5BE708DBE58DB42D2F'
+          $appHash = '26AA37F8659526E5DD756CCC4349D6642E7BC6F5E0B0306941F99F7FE0C72D71'
           $url = "https://github.com/snacbot/lantern-releases/releases/download/v$version/Lantern-$version-setup.exe"
           $exe = Join-Path $env:LOCALAPPDATA 'Programs/Lantern/lantern.exe'
           if (Test-Path $exe) { throw 'Expected no existing installation' }
@@ -29,8 +29,8 @@ jobs:
           if ((Get-FileHash setup.exe).Hash -ne $installerHash) { throw 'Installer hash mismatch' }
           # Verify the published update with the previous release's built-in trust key.
           $releases = 'https://github.com/snacbot/lantern-releases/releases/download'
-          Invoke-WebRequest "$releases/v3.16.1/Lantern-3.16.1-windows-x64.exe" -OutFile previous.exe
-          if ((Get-FileHash previous.exe).Hash -ne 'A7EF6294DF153CD12FF8C5252D1382A1383C725DDF72C97C22D405E8C33EC4D5') { throw 'Previous client hash mismatch' }
+          Invoke-WebRequest "$releases/v3.16.2/Lantern-3.16.2-windows-x64.exe" -OutFile previous.exe
+          if ((Get-FileHash previous.exe).Hash -ne '3385B69B29AD8C5BC99DF7D7EB41C45DB1A7E4955D1E114B3AB188315999BBFF') { throw 'Previous client hash mismatch' }
           New-Item -ItemType Directory -Path update | Out-Null
           foreach ($name in @('windows-update.json','windows-update.json.sig',"Lantern-$version-windows-x64.exe")) {
             Invoke-WebRequest "$releases/v$version/$name" -OutFile (Join-Path update $name)
@@ -39,7 +39,7 @@ jobs:
           if ((Get-Content update/windows-update.json -Raw | ConvertFrom-Json).version -ne $version) { throw 'Wrong update version' }
           $check = Start-Process .\previous.exe -PassThru -Wait -ArgumentList '--verify-update-package','update'
           if ($check.ExitCode -ne 0) { throw "Previous client rejected update: $($check.ExitCode)" }
-          Write-Host "Lantern 3.16.1 verified the published $version update signature and payload"
+          Write-Host "Lantern 3.16.2 verified the published $version update signature and payload"
           # Exercise the same Inno arguments as WinGet, independently of the package manager.
           $log = Join-Path $env:RUNNER_TEMP 'LanternSetup.log'
           $options = @('/SP-', '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', ('/LOG="' + $log + '"'), '/NoLaunch=1')

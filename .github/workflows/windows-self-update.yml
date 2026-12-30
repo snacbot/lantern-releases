@@ -12,11 +12,11 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or !$IsWindows) { throw 'Expected a disposable Windows VM' }
-          $old = '3.16.1'
-          $new = '3.16.2'
-          $setupHash = '470A742CA1E6DC341C179E0CA814CA539FFB22CF0FEE09B835FA807FF9C0FDAE'
-          $oldHash = 'A7EF6294DF153CD12FF8C5252D1382A1383C725DDF72C97C22D405E8C33EC4D5'
-          $newHash = '3385B69B29AD8C5BC99DF7D7EB41C45DB1A7E4955D1E114B3AB188315999BBFF'
+          $old = '3.16.2'
+          $new = '3.16.3'
+          $setupHash = '589C4DF768864C0A57671DD9A6EA6E4340FE16CCB4D52FDD1FC3E83AFF75CEB1'
+          $oldHash = '3385B69B29AD8C5BC99DF7D7EB41C45DB1A7E4955D1E114B3AB188315999BBFF'
+          $newHash = '26AA37F8659526E5DD756CCC4349D6642E7BC6F5E0B0306941F99F7FE0C72D71'
           $repo = 'snacbot/lantern-releases'
           $release = Invoke-RestMethod "https://api.github.com/repos/$repo/releases/latest"
           $payload = @($release.assets | Where-Object name -eq "Lantern-$new-windows-x64.exe")
