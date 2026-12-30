@@ -21,10 +21,10 @@ Matching two screens? [Compare them in your browser for free](https://khaosstudi
 
 | Windows | Mac · Public preview |
 | :--- | :--- |
-| **[Download for Windows ↗](https://github.com/snacbot/lantern-releases/releases/latest/download/Lantern-setup.exe)** | **[Download for Mac ↗](https://github.com/snacbot/lantern-releases/releases/download/mac-v3.16.2/Lantern.dmg)** |
+| **[Download for Windows ↗](https://github.com/snacbot/lantern-releases/releases/latest/download/Lantern-setup.exe)** | **[Download for Mac ↗](https://github.com/snacbot/lantern-releases/releases/download/mac-v3.16.3/Lantern.dmg)** |
 | Windows 10 or later · x64 | macOS 13 or later · Apple Silicon & Intel |
 | Run setup, then find Lantern in your system tray. | Open the DMG, drag Lantern to Applications, then open it. |
-| [Windows release notes](https://github.com/snacbot/lantern-releases/releases/latest) | [Mac preview notes](https://github.com/snacbot/lantern-releases/releases/tag/mac-v3.16.2) |
+| [Windows release notes](https://github.com/snacbot/lantern-releases/releases/latest) | [Mac preview notes](https://github.com/snacbot/lantern-releases/releases/tag/mac-v3.16.3) |
 
 Usage analytics have been on by default since 0.3.16. Existing opt-outs are preserved. Turn off **Share usage analytics** in **Settings → About & Updates**. [Privacy details](https://khaosstudio.com/privacy#lantern).
 
